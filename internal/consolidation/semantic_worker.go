@@ -52,11 +52,18 @@ func (w *semanticWorker) Handle(ctx context.Context, event eventbus.DomainEvent)
 		return nil
 	}
 
-	// Set temporal fields + scoping on extracted entities
+	// Set temporal fields + scoping + provenance on extracted entities
 	now := time.Now().UTC()
+	sourceID := ""
+	if payload.EpisodicID != "" {
+		sourceID = "episodic:" + payload.EpisodicID
+	}
 	for i := range result.Entities {
 		result.Entities[i].AgentID = event.AgentID
 		result.Entities[i].UserID = event.UserID
+		if result.Entities[i].SourceID == "" && sourceID != "" {
+			result.Entities[i].SourceID = sourceID
+		}
 		result.Entities[i].ValidFrom = &now
 	}
 	for i := range result.Relations {

@@ -419,3 +419,27 @@ func TestListFiles_LeaderIsSelf_NoDuplication(t *testing.T) {
 		t.Errorf("expected MEMORY.md once, got %d times in: %s", count, listing)
 	}
 }
+
+func TestWriteFile_PassesRelPathToKGExtractFunc(t *testing.T) {
+	ms := newMockMemoryStore()
+	mi := NewMemoryInterceptor(ms, "/workspace")
+	agentID := uuid.New()
+
+	done := make(chan string, 1)
+	mi.SetKGExtractFunc(func(_ context.Context, _ string, _ string, relPath, content string) {
+		done <- relPath + "|" + content
+	})
+
+	ctx := memCtx(agentID, "user1", "")
+	res, err := mi.WriteFile(ctx, "/workspace/memory/daily-notes/2026-12-08.md", "hello", false)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !res.KGTriggered {
+		t.Fatal("expected KGTriggered=true")
+	}
+	got := <-done
+	if got != "memory/daily-notes/2026-12-08.md|hello" {
+		t.Fatalf("unexpected callback args: %q", got)
+	}
+}

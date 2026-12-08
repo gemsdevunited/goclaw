@@ -734,18 +734,53 @@ func wireExtras(
 
 // kgSettings holds KG extraction settings from the builtin_tools table.
 type kgSettings struct {
-	ExtractOnMemoryWrite bool    `json:"extract_on_memory_write"`
-	ExtractionProvider   string  `json:"extraction_provider"`
-	ExtractionModel      string  `json:"extraction_model"`
-	MinConfidence        float64 `json:"min_confidence"`
+	ExtractOnMemoryWrite bool     `json:"extract_on_memory_write"`
+	ExtractionProvider   string   `json:"extraction_provider"`
+	ExtractionModel      string   `json:"extraction_model"`
+	MinConfidence        float64  `json:"min_confidence"`
+	IgnorePaths          []string `json:"ignore_paths"`
+}
+
+var defaultKGMemoryIgnorePatterns = []string{
+	"memory/daily-notes/*",
+	"*curator-run*",
+}
+
+// shouldIgnoreKGMemoryPath checks if a memory file path matches any configured
+// ignore pattern so noisy operational logs do not pollute the agent KG.
+func shouldIgnoreKGMemoryPath(relPath string, patterns []string) bool {
+	if patterns == nil {
+		patterns = defaultKGMemoryIgnorePatterns
+	}
+	if len(patterns) == 0 {
+		return false
+	}
+	clean := filepath.ToSlash(filepath.Clean(strings.TrimSpace(relPath)))
+	base := filepath.Base(clean)
+	for _, pat := range patterns {
+		pat = strings.TrimSpace(pat)
+		if pat == "" {
+			continue
+		}
+		if matched, _ := filepath.Match(pat, clean); matched {
+			return true
+		}
+		if matched, _ := filepath.Match(pat, base); matched {
+			return true
+		}
+		if strings.HasSuffix(pat, "/*") && strings.HasPrefix(clean, strings.TrimSuffix(pat, "*")) {
+			return true
+		}
+	}
+	return false
 }
 
 // buildKGExtractFunc returns a callback that extracts entities from memory content.
 // Settings are read from the builtin_tools table on each invocation (not cached),
 // so changes take effect immediately without restart.
 func buildKGExtractFunc(kgStore store.KnowledgeGraphStore, bts store.BuiltinToolStore, providerReg *providers.Registry, usageCapSvc *usagecaps.Service) tools.KGExtractFunc {
-	return func(ctx context.Context, agentID, userID, content string) {
-		slog.Info("kg extract: triggered", "agent", agentID, "user", userID, "content_len", len(content))
+	return func(ctx context.Context, agentID, userID, relPath, content string) {
+		slog.Info("kg extract: triggered", "agent", agentID, "user", userID, "path", relPath, "content_len", len(content))
 		// Read settings from DB on each call so admin changes take effect immediately
 		raw, err := bts.GetSettings(ctx, "knowledge_graph_search")
 		if err != nil || raw == nil {
@@ -758,6 +793,10 @@ func buildKGExtractFunc(kgStore store.KnowledgeGraphStore, bts store.BuiltinTool
 			return
 		}
 		if !settings.ExtractOnMemoryWrite || settings.ExtractionProvider == "" || settings.ExtractionModel == "" {
+			return
+		}
+		if shouldIgnoreKGMemoryPath(relPath, settings.IgnorePaths) {
+			slog.Debug("kg extract: skipped ignored memory path", "agent", agentID, "path", relPath)
 			return
 		}
 
@@ -776,13 +815,20 @@ func buildKGExtractFunc(kgStore store.KnowledgeGraphStore, bts store.BuiltinTool
 		if len(result.Entities) == 0 && len(result.Relations) == 0 {
 			return
 		}
+		now := time.Now().UTC()
+		sourceID := "memory:" + filepath.ToSlash(relPath)
 		for i := range result.Entities {
 			result.Entities[i].AgentID = agentID
 			result.Entities[i].UserID = userID
+			if result.Entities[i].SourceID == "" {
+				result.Entities[i].SourceID = sourceID
+			}
+			result.Entities[i].ValidFrom = &now
 		}
 		for i := range result.Relations {
 			result.Relations[i].AgentID = agentID
 			result.Relations[i].UserID = userID
+			result.Relations[i].ValidFrom = &now
 		}
 		entityIDs, err := kgStore.IngestExtraction(ctx, agentID, userID, result.Entities, result.Relations)
 		if err != nil {

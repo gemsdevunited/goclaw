@@ -71,8 +71,8 @@ func isMemoryPath(path, workspace string) bool {
 }
 
 // KGExtractFunc is a callback invoked after a memory write to extract KG entities.
-// agentID, userID, content are passed from the write context.
-type KGExtractFunc func(ctx context.Context, agentID, userID, content string)
+// agentID, userID, relPath, and content are passed from the write context.
+type KGExtractFunc func(ctx context.Context, agentID, userID, relPath, content string)
 
 // MemoryInterceptor routes memory file reads/writes to the MemoryStore.
 // Keeps MEMORY.md and memory/* in Postgres.
@@ -202,7 +202,7 @@ func (m *MemoryInterceptor) WriteFile(ctx context.Context, path, content string,
 	kgTriggered := false
 	if m.kgExtractFn != nil && content != "" {
 		kgUserID := store.KGUserID(ctx)
-		go m.kgExtractFn(context.WithoutCancel(ctx), agentStr, kgUserID, content)
+		go m.kgExtractFn(context.WithoutCancel(ctx), agentStr, kgUserID, relPath, content)
 		kgTriggered = true
 	}
 
