@@ -11,6 +11,10 @@
 #   - Endpoint (data tool):     http://gemster-mcp:18920/mcp/data
 
 services:
+  goclaw:
+    environment:
+      - GEMSTER_MCP_TOKEN=${GEMSTER_MCP_TOKEN:-}
+
   gemster-mcp:
     build:
       context: ${GEMSTER_MCP_DIR:-../gemster-mcp}
