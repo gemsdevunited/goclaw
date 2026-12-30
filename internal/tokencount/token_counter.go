@@ -44,13 +44,18 @@ type ModelInfo struct {
 // DefaultRegistry provides built-in model prefix -> info mappings.
 // Extend at runtime via RegisterModel().
 var DefaultRegistry = map[string]ModelInfo{
-	"claude-":   {TokenizerCL100K, 200_000},
-	"gpt-4o":    {TokenizerO200K, 128_000},
-	"gpt-4":     {TokenizerCL100K, 128_000},
-	"gpt-5.5":   {TokenizerO200K, 1_050_000},
-	"gpt-5":     {TokenizerO200K, 1_000_000},
-	"qwen-":     {TokenizerCL100K, 128_000},
-	"deepseek-": {TokenizerCL100K, 128_000},
+	"claude-": {TokenizerCL100K, 200_000},
+	"gpt-4o":  {TokenizerO200K, 128_000},
+	"gpt-4":   {TokenizerCL100K, 128_000},
+	// GPT-6: Sol/Terra 6.1+ have 500K; Astra, Luna and the 6.0 Sol have 272K.
+	"gpt-6":         {TokenizerO200K, 500_000},
+	"gpt-6-":        {TokenizerO200K, 272_000},
+	"gpt-6.2-astra": {TokenizerO200K, 272_000},
+	"gpt-5.6":       {TokenizerO200K, 272_000},
+	"gpt-5.5":       {TokenizerO200K, 1_050_000},
+	"gpt-5":         {TokenizerO200K, 1_000_000},
+	"qwen-":         {TokenizerCL100K, 128_000},
+	"deepseek-":     {TokenizerCL100K, 128_000},
 }
 
 // PerMessageOverhead is the token overhead per message

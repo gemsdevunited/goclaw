@@ -53,7 +53,7 @@ const defaultAutoAttachStrength = 0.6
 // imageGenModelDefaults maps provider names to default image generation models.
 var imageGenModelDefaults = map[string]string{
 	"openrouter": "google/gemini-2.5-flash-image",
-	"openai":     "gpt-image-1.5",
+	"openai":     "gpt-image-2.6-sunburst", // gpt-image-1.5 shuts down 2026-12-01
 	"gemini":     "gemini-2.5-flash-image",
 	"minimax":    "image-01",
 	"dashscope":  "wan2.6-image",
@@ -472,10 +472,8 @@ func (t *CreateImageTool) callProvider(ctx context.Context, cp credentialProvide
 
 	// OpenAI image-to-image (Edits)
 	if len(refImgs) > 0 && (ptype == "openai" || providerName == "openai" || ptype == "openai_compat") {
-		isEditModel := model == "gpt-image-2" ||
-			model == "gpt-image-1.5" ||
-			model == "gpt-image-1" ||
-			model == "gpt-image-1-mini" ||
+		// Every gpt-image-* model (1.x through 2.6) supports /v1/images/edits.
+		isEditModel := strings.HasPrefix(model, "gpt-image-") ||
 			model == "chatgpt-image-latest" ||
 			model == "dall-e-2" ||
 			ptype == "openai_compat"

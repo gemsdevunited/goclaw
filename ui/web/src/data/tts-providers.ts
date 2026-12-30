@@ -90,6 +90,10 @@ export const PROVIDER_MODEL_CATALOG: Record<TtsProviderId, TtsModelOption[]> = {
   ],
   edge: [],
   minimax: [
+    { value: "speech-2.8-hd", label: "Speech-2.8 HD" },
+    { value: "speech-2.8-turbo", label: "Speech-2.8 Turbo" },
+    { value: "speech-2.6-hd", label: "Speech-2.6 HD" },
+    { value: "speech-2.6-turbo", label: "Speech-2.6 Turbo" },
     { value: "speech-02-hd", label: "Speech-02 HD" },
     { value: "speech-02-turbo", label: "Speech-02 Turbo" },
     { value: "speech-01-hd", label: "Speech-01 HD" },

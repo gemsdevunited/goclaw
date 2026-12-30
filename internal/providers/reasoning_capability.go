@@ -25,6 +25,21 @@ type reasoningCapabilityEntry struct {
 }
 
 var reasoningCapabilityEntries = []reasoningCapabilityEntry{
+	// MiniMax M3.1 Flash: thinking cannot be disabled and "none" is rejected
+	// (HTTP 400); omitting reasoning_effort means "max".
+	{id: "minimax-m3.1-flash", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max"}, DefaultEffort: "max"}},
+	// GPT-6 / GPT-5.6 families (Codex catalog, 2026-11). Levels and defaults
+	// mirror upstream supported_reasoning_levels / default_reasoning_level.
+	{id: "gpt-6.2-sol", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra"}, DefaultEffort: "low"}},
+	{id: "gpt-6.2-astra", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra"}, DefaultEffort: "low"}},
+	{id: "gpt-6.1-terra", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra"}, DefaultEffort: "low"}},
+	{id: "gpt-6.1-sol", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra"}, DefaultEffort: "low"}},
+	{id: "gpt-6-astra", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra"}, DefaultEffort: "low"}},
+	{id: "gpt-6-sol", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra"}, DefaultEffort: "medium"}},
+	{id: "gpt-6-luna", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max"}, DefaultEffort: "medium"}},
+	{id: "gpt-5.6-sol", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra"}, DefaultEffort: "low"}},
+	{id: "gpt-5.6-terra", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max", "ultra"}, DefaultEffort: "medium"}},
+	{id: "gpt-5.6-luna", capability: ReasoningCapability{Levels: []string{"low", "medium", "high", "xhigh", "max"}, DefaultEffort: "medium"}},
 	{id: "gpt-5.5", capability: ReasoningCapability{Levels: []string{"none", "low", "medium", "high", "xhigh"}, DefaultEffort: "medium"}},
 	{id: "gpt-5.4-mini", capability: ReasoningCapability{Levels: []string{"none", "low", "medium", "high", "xhigh"}, DefaultEffort: "none"}},
 	{id: "gpt-5-mini", capability: ReasoningCapability{Levels: []string{"none", "low", "medium", "high", "xhigh"}, DefaultEffort: "none"}},

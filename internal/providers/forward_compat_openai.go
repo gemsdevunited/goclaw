@@ -14,8 +14,23 @@ var openAIForwardCompatMap = map[string]struct {
 		Template: "gpt-5.5",
 	},
 	"gpt-5.6": {
-		Template: "gpt-5.5",
-		Patch:    &ModelSpec{ContextWindow: 2_000_000, MaxTokens: 200_000},
+		Template: "gpt-6-luna",
+	},
+	// GPT-6 tiers: Sol/Terra = 500K context, Astra/Luna = 272K (Codex catalog).
+	"gpt-6.2-sol": {
+		Template: "gpt-6.2-sol",
+	},
+	"gpt-6.2-astra": {
+		Template: "gpt-6.2-astra",
+	},
+	"gpt-6.1-sol": {
+		Template: "gpt-6.2-sol",
+	},
+	"gpt-6.1-terra": {
+		Template: "gpt-6.2-sol",
+	},
+	"gpt-6-": {
+		Template: "gpt-6-luna",
 	},
 	"o5-mini": {
 		Template: "o4-mini",

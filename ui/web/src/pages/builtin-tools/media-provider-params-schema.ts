@@ -19,8 +19,11 @@ export const MEDIA_PARAMS_SCHEMA: Record<string, Record<string, ParamField[]>> =
         type: "select",
         default: "gpt-image-2",
         options: [
-          { value: "gpt-image-2", label: "Default · gpt-image-2 (recommended)" },
-          { value: "gpt-image-1.5", label: "Legacy · gpt-image-1.5" },
+          { value: "gpt-image-2", label: "Default · gpt-image-2" },
+          { value: "gpt-image-2.6-sunburst", label: "gpt-image-2.6-sunburst (newest)" },
+          { value: "gpt-image-2.6-flare", label: "gpt-image-2.6-flare (newest)" },
+          { value: "gpt-image-2.5-sunburst", label: "gpt-image-2.5-sunburst" },
+          { value: "gpt-image-2.5-flare", label: "gpt-image-2.5-flare" },
         ],
       },
     ],

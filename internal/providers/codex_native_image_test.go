@@ -481,3 +481,14 @@ func TestCodexGenerateImage_WithMultipleReferenceImages(t *testing.T) {
 		t.Errorf("expected input_text with prompt, got: %v", textPart)
 	}
 }
+
+func TestValidateImageModelAcceptsGPTImage25And26(t *testing.T) {
+	for _, m := range []string{"gpt-image-2.6-sunburst", "gpt-image-2.6-flare", "gpt-image-2.5-sunburst", "gpt-image-2.5-flare", "gpt-image-2"} {
+		if got, err := ValidateImageModel(m); err != nil || got != m {
+			t.Fatalf("ValidateImageModel(%q) = %q, %v", m, got, err)
+		}
+	}
+	if _, err := ValidateImageModel("dall-e-3"); err == nil {
+		t.Fatal("ValidateImageModel(dall-e-3) = nil error, want rejection")
+	}
+}

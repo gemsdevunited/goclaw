@@ -95,3 +95,54 @@ func TestResolveReasoningDecisionDisablesWhenProviderCannotReason(t *testing.T) 
 		t.Fatalf("EffectiveEffort = %q, want off", decision.EffectiveEffort)
 	}
 }
+
+func TestGPT6ReasoningCapabilitySupportsMaxAndUltra(t *testing.T) {
+	capability := LookupReasoningCapability("gpt-6.2-sol")
+	if capability == nil {
+		t.Fatal("LookupReasoningCapability(gpt-6.2-sol) = nil, want capability")
+	}
+	if !capability.Supports("max") || !capability.Supports("ultra") {
+		t.Fatalf("gpt-6.2-sol levels = %#v, want max and ultra", capability.Levels)
+	}
+	if capability.Supports("none") {
+		t.Fatal("expected gpt-6.2-sol to reject none")
+	}
+	if capability.DefaultEffort != "low" {
+		t.Fatalf("gpt-6.2-sol default_effort = %q, want low", capability.DefaultEffort)
+	}
+}
+
+func TestNormalizeReasoningEffortAcceptsMaxAndUltra(t *testing.T) {
+	for _, level := range []string{"max", "ultra", " ULTRA "} {
+		if got := NormalizeReasoningEffort(level); got == "" {
+			t.Fatalf("NormalizeReasoningEffort(%q) = empty, want accepted", level)
+		}
+	}
+}
+
+func TestResolveReasoningDecisionDowngradesUltraToMaxOnLuna(t *testing.T) {
+	decision := ResolveReasoningDecision(testThinkingProvider{thinking: true}, "gpt-6-luna", "ultra", "downgrade", "reasoning")
+	if decision.EffectiveEffort != "max" {
+		t.Fatalf("EffectiveEffort = %q, want max", decision.EffectiveEffort)
+	}
+}
+
+func TestResolveReasoningDecisionDowngradesMaxToXHighOnOlderModel(t *testing.T) {
+	decision := ResolveReasoningDecision(testThinkingProvider{thinking: true}, "gpt-5.5", "max", "downgrade", "reasoning")
+	if decision.EffectiveEffort != "xhigh" {
+		t.Fatalf("EffectiveEffort = %q, want xhigh", decision.EffectiveEffort)
+	}
+}
+
+func TestMiniMaxM31FlashNeverSendsNone(t *testing.T) {
+	// MiniMax rejects reasoning_effort=none with HTTP 400; a "none" request must
+	// resolve to omitting the param (model default "max") instead of passing it.
+	decision := ResolveReasoningDecision(testThinkingProvider{thinking: true}, "MiniMax-M3.1-Flash", "none", "downgrade", "reasoning")
+	if decision.RequestEffort() != "" {
+		t.Fatalf("RequestEffort() = %q, want empty", decision.RequestEffort())
+	}
+	decision = ResolveReasoningDecision(testThinkingProvider{thinking: true}, "MiniMax-M3.1-Flash", "ultra", "downgrade", "reasoning")
+	if decision.EffectiveEffort != "max" {
+		t.Fatalf("EffectiveEffort = %q, want max", decision.EffectiveEffort)
+	}
+}

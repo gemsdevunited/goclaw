@@ -487,3 +487,30 @@ func TestCloneFromTemplatePatchZeroValuesIgnored(t *testing.T) {
 		t.Errorf("expected InputPer1M=1.0 (unchanged), got %f", cloned.Cost.InputPer1M)
 	}
 }
+
+func TestOpenAIForwardCompatResolvesGPT6Tiers(t *testing.T) {
+	registry := NewInMemoryRegistry()
+	registry.RegisterResolver("openai", &OpenAIForwardCompat{})
+
+	cases := map[string]int{
+		"gpt-6.2-sol":   500_000, // seeded
+		"gpt-6.1-sol":   500_000,
+		"gpt-6.1-terra": 500_000,
+		"gpt-6.2-astra": 272_000, // seeded
+		"gpt-6-sol":     272_000,
+		"gpt-6-astra":   272_000,
+		"gpt-5.6-luna":  272_000,
+	}
+	for model, want := range cases {
+		resolved := registry.Resolve("openai", model)
+		if resolved == nil {
+			t.Fatalf("Resolve(%s) = nil, want spec", model)
+		}
+		if resolved.ID != model {
+			t.Errorf("Resolve(%s).ID = %s", model, resolved.ID)
+		}
+		if resolved.ContextWindow != want {
+			t.Errorf("Resolve(%s).ContextWindow = %d, want %d", model, resolved.ContextWindow, want)
+		}
+	}
+}

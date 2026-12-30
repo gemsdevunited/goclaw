@@ -14,17 +14,21 @@ type NativeImageProvider interface {
 }
 
 // DefaultImageModel is the image model used by the Responses API image_generation
-// tool when the caller does not specify one. gpt-image-2 is the current (2026-Q2)
-// quality baseline; gpt-image-1.5 is available as a legacy fallback.
+// tool when the caller does not specify one. gpt-image-2 stays the default for
+// the ChatGPT OAuth backend until the 2.5/2.6 families are verified there
+// (OpenAI deprecated gpt-image-2 on 2026-11-10, shutdown 2027-02-10).
 const DefaultImageModel = "gpt-image-2"
 
 // allowedImageModels enumerates the image models the native ChatGPT Responses API
 // image_generation tool will accept. Constraining to this whitelist prevents
-// silent upstream rejections from arbitrary model names (e.g. "dall-e-3") and
-// keeps the PR's motivation — gpt-image-2 quality — as the default everywhere.
+// silent upstream rejections from arbitrary model names (e.g. "dall-e-3").
 var allowedImageModels = map[string]bool{
-	"gpt-image-2":   true, // default — latest quality
-	"gpt-image-1.5": true, // legacy fallback
+	"gpt-image-2.6-sunburst": true, // 2026-11-04
+	"gpt-image-2.6-flare":    true, // 2026-11-04
+	"gpt-image-2.5-sunburst": true, // 2026-09-08
+	"gpt-image-2.5-flare":    true, // 2026-09-08
+	"gpt-image-2":            true, // default
+	"gpt-image-1.5":          true, // deprecated, shutdown 2026-12-01; kept so saved configs don't fail validation
 }
 
 // ValidateImageModel returns the model to use, or an error if the caller
@@ -34,7 +38,7 @@ func ValidateImageModel(model string) (string, error) {
 		return DefaultImageModel, nil
 	}
 	if !allowedImageModels[model] {
-		return "", fmt.Errorf("unsupported image model %q; allowed: gpt-image-2 (default), gpt-image-1.5 (legacy)", model)
+		return "", fmt.Errorf("unsupported image model %q; allowed: gpt-image-2.6-sunburst, gpt-image-2.6-flare, gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-2 (default)", model)
 	}
 	return model, nil
 }

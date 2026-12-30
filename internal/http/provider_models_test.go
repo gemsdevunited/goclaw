@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -131,6 +132,12 @@ func TestProvidersHandlerListProviderModelsChatGPTOAuthIncludesReasoningMetadata
 	if !found {
 		t.Fatal("gpt-5.5 not found in ChatGPT OAuth model list")
 	}
+	if result.Models[0].ID != "gpt-6.2-sol" {
+		t.Fatalf("first ChatGPT OAuth model = %q, want gpt-6.2-sol", result.Models[0].ID)
+	}
+	if r := result.Models[0].Reasoning; r == nil || len(r.Levels) == 0 || r.Levels[len(r.Levels)-1] != "ultra" {
+		t.Fatalf("gpt-6.2-sol reasoning = %#v, want levels up to ultra", r)
+	}
 }
 
 func TestProvidersHandlerListProviderModelsBailianIncludesQwen37Plus(t *testing.T) {
@@ -202,11 +209,15 @@ func TestProvidersHandlerListProviderModelsMiniMaxIncludesM3AndLegacyModels(t *t
 	result := providerModelsRequest(t, mux, provider.ID, token)
 	assertModelIDsInOrder(t, result.Models, []string{
 		"MiniMax-M3",
-		"MiniMax-M2.7",
-		"MiniMax-M2.5",
-		"MiniMax-M2.1",
-		"MiniMax-M2",
+		"MiniMax-M3.1-Flash",
+		"MiniMax-Hailuo-02",
+		"speech-2.8-hd",
 	})
+	for _, m := range result.Models {
+		if strings.HasPrefix(m.ID, "MiniMax-M2") || m.ID == "MiniMax-Hailuo-2" {
+			t.Fatalf("retired/invalid MiniMax model %q still listed", m.ID)
+		}
+	}
 }
 
 func TestProvidersHandlerListProviderModelsZaiUsesLocalCatalog(t *testing.T) {
