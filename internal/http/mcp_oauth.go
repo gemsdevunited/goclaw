@@ -39,12 +39,12 @@ type MCPOAuthHandler struct {
 
 // MCPOAuthHandlerDeps contains all dependencies for the OAuth handler.
 type MCPOAuthHandlerDeps struct {
-	MCPStore   store.MCPServerStore
-	OAuthStore store.MCPOAuthTokenStore
-	Discoverer *mcpoauth.Discoverer
-	FlowMgr    *mcpoauth.FlowManager
-	Refresher  *mcpoauth.Refresher
-	EventBus   bus.EventPublisher
+	MCPStore    store.MCPServerStore
+	OAuthStore  store.MCPOAuthTokenStore
+	Discoverer  *mcpoauth.Discoverer
+	FlowMgr     *mcpoauth.FlowManager
+	Refresher   *mcpoauth.Refresher
+	EventBus    bus.EventPublisher
 	PublicURL   string
 	Port        int
 	Evictor     MCPPoolEvictor
@@ -54,12 +54,12 @@ type MCPOAuthHandlerDeps struct {
 // NewMCPOAuthHandler creates an MCPOAuthHandler.
 func NewMCPOAuthHandler(deps MCPOAuthHandlerDeps) *MCPOAuthHandler {
 	return &MCPOAuthHandler{
-		mcpStore:   deps.MCPStore,
-		oauthStore: deps.OAuthStore,
-		discoverer: deps.Discoverer,
-		flowMgr:    deps.FlowMgr,
-		refresher:  deps.Refresher,
-		eventBus:   deps.EventBus,
+		mcpStore:    deps.MCPStore,
+		oauthStore:  deps.OAuthStore,
+		discoverer:  deps.Discoverer,
+		flowMgr:     deps.FlowMgr,
+		refresher:   deps.Refresher,
+		eventBus:    deps.EventBus,
 		publicURL:   deps.PublicURL,
 		port:        deps.Port,
 		evictor:     deps.Evictor,

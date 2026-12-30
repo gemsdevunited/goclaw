@@ -304,7 +304,7 @@ func TestResolveTenantProvider_Gemini(t *testing.T) {
 	setupTestToken(t, "")
 
 	sc := &validationSystemConfigStore{data: map[string]string{
-		"tts.provider":    "gemini",
+		"tts.provider":     "gemini",
 		"tts.gemini.voice": "Kore",
 		"tts.gemini.model": "gemini-3.1-flash-tts-preview",
 	}}

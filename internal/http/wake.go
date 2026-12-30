@@ -51,8 +51,8 @@ type wakeRequest struct {
 }
 
 type wakeResponse struct {
-	Content string   `json:"content"`
-	RunID   string   `json:"run_id"`
+	Content string     `json:"content"`
+	RunID   string     `json:"run_id"`
 	Usage   *wakeUsage `json:"usage,omitempty"`
 }
 
@@ -135,8 +135,8 @@ func (h *WakeHandler) handleWake(w http.ResponseWriter, r *http.Request) {
 	// interrupt long-running agent tasks like AI code review.
 	if req.Async {
 		writeJSON(w, http.StatusAccepted, map[string]string{
-			"status": "accepted",
-			"run_id": runID,
+			"status":      "accepted",
+			"run_id":      runID,
 			"session_key": sessionKey,
 		})
 

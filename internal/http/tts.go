@@ -71,9 +71,9 @@ type synthesizeRequest struct {
 }
 
 const (
-	maxSynthesizeBodyBytes      = 4 << 10 // 4KB — enough for 500 chars + metadata
-	maxSynthesizeTextChars      = 500
-	defaultSynthesizeTimeoutMs  = 120000 // 120s default; tenant tts.timeout_ms overrides
+	maxSynthesizeBodyBytes     = 4 << 10 // 4KB — enough for 500 chars + metadata
+	maxSynthesizeTextChars     = 500
+	defaultSynthesizeTimeoutMs = 120000 // 120s default; tenant tts.timeout_ms overrides
 )
 
 // handleSynthesize serves POST /v1/tts/synthesize.

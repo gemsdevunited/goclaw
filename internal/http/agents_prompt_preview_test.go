@@ -24,7 +24,9 @@ type mockMCPStoreForAdapter struct {
 func (m *mockMCPStoreForAdapter) ListAccessible(_ context.Context, _ uuid.UUID, _ string) ([]store.MCPAccessInfo, error) {
 	return m.accessible, nil
 }
-func (m *mockMCPStoreForAdapter) CreateServer(context.Context, *store.MCPServerData) error { return nil }
+func (m *mockMCPStoreForAdapter) CreateServer(context.Context, *store.MCPServerData) error {
+	return nil
+}
 func (m *mockMCPStoreForAdapter) GetServer(context.Context, uuid.UUID) (*store.MCPServerData, error) {
 	return nil, nil
 }

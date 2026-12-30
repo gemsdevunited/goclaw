@@ -22,8 +22,8 @@ type WorkstationsHandler struct {
 	wsStore       store.WorkstationStore
 	linkStore     store.AgentWorkstationLinkStore
 	tenantStore   store.TenantStore
-	permStore     store.WorkstationPermissionStore     // Phase 6; may be nil
-	activityStore store.WorkstationActivityStore       // Phase 7; may be nil
+	permStore     store.WorkstationPermissionStore // Phase 6; may be nil
+	activityStore store.WorkstationActivityStore   // Phase 7; may be nil
 }
 
 // NewWorkstationsHandler creates a WorkstationsHandler.

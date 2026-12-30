@@ -330,7 +330,7 @@ func (h *PackagesHandler) handleApplyAllUpdates(w http.ResponseWriter, r *http.R
 
 	// Resolve which entries to apply.
 	type target struct {
-		spec        string // "github:name" for output
+		spec         string // "github:name" for output
 		source, name string
 		entry        skills.UpdateInfo
 	}
@@ -531,4 +531,3 @@ func lockKeyForSource(source, name string, meta map[string]any) string {
 		return name
 	}
 }
-

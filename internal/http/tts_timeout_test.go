@@ -40,8 +40,8 @@ func (s *stubSystemConfigStore) Get(_ context.Context, key string) (string, erro
 	}
 	return "", nil
 }
-func (s *stubSystemConfigStore) Set(_ context.Context, _, _ string) error            { return nil }
-func (s *stubSystemConfigStore) Delete(_ context.Context, _ string) error            { return nil }
+func (s *stubSystemConfigStore) Set(_ context.Context, _, _ string) error { return nil }
+func (s *stubSystemConfigStore) Delete(_ context.Context, _ string) error { return nil }
 func (s *stubSystemConfigStore) List(_ context.Context) (map[string]string, error) {
 	return map[string]string{}, nil
 }
