@@ -84,12 +84,24 @@ func normalizeObjectValue(obj map[string]any, schema map[string]any, path string
 	}
 
 	normalized := make(map[string]any, len(obj))
+	reqSet := schemaRequiredSet(schema)
 	var coercedPaths []string
 	for key, value := range obj {
 		propSchema, _ := props[key].(map[string]any)
 		if propSchema == nil {
 			normalized[key] = value
 			continue
+		}
+		if !reqSet[key] {
+			if value == nil && !schemaAllowsNull(propSchema) {
+				continue
+			}
+			if s, ok := value.(string); ok && s == "" {
+				types := schemaTypeSet(propSchema)
+				if len(types) > 0 && !types["string"] {
+					continue
+				}
+			}
 		}
 		nextPath := joinSchemaPath(path, key)
 		nextValue, nestedPaths, err := normalizeValueForSchema(value, propSchema, nextPath)
