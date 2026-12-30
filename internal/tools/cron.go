@@ -129,7 +129,7 @@ RULES:
 DETERMINISTIC COMMAND JOBS (no LLM, zero tokens):
 - Instead of "message", set "command" to a shell string (run as sh -c) OR
   "commandArgv" to an explicit argv array (no shell parsing).
-- Optional: "commandCwd", "commandEnv" {"KEY":"VAL"}, "commandTimeoutSeconds".
+- Optional: "commandCwd", "commandEnv" {"KEY":"VAL"}, "commandTimeoutSeconds", "commandTriggerAgentOnOutput" (bool: if true, empty/NO_REPLY skips the agent at 0 tokens; non-empty output invokes the agent with optional "message" + command output).
 - The command runs inside the gateway process. Only available when the gateway
   has cron.command_enabled=true; otherwise add returns an error.
 - Use for scheduled probes/scripts that don't need the model. Output is delivered
@@ -694,6 +694,9 @@ func parseCronCommandSpec(jobObj map[string]any) *store.CronCommandSpec {
 	}
 	if v, ok := numberFromMap(jobObj, "commandOutputMaxBytes"); ok {
 		spec.OutputMaxBytes = int(v)
+	}
+	if v, ok := jobObj["commandTriggerAgentOnOutput"].(bool); ok {
+		spec.TriggerAgentOnOutput = v
 	}
 	if env, ok := jobObj["commandEnv"].(map[string]any); ok && len(env) > 0 {
 		spec.Env = make(map[string]string, len(env))

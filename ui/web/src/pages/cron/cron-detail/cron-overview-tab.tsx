@@ -69,7 +69,23 @@ export function CronOverviewTab({ job, onUpdate }: CronOverviewTabProps) {
   const [saving, setSaving] = useState(false);
   const command = job.payload?.command;
   const [commandJson, setCommandJson] = useState(() => JSON.stringify(command ?? { argv: [] }, null, 2));
+  const [triggerAgentOnOutput, setTriggerAgentOnOutput] = useState(Boolean(command?.triggerAgentOnOutput));
   const commandEnvCount = command?.env ? Object.keys(command.env).length : 0;
+
+  const handleToggleTriggerAgent = (checked: boolean) => {
+    setTriggerAgentOnOutput(checked);
+    try {
+      const parsed = JSON.parse(commandJson) as import("../hooks/use-cron").CronCommandSpec;
+      if (checked) {
+        parsed.triggerAgentOnOutput = true;
+      } else {
+        delete parsed.triggerAgentOnOutput;
+      }
+      setCommandJson(JSON.stringify(parsed, null, 2));
+    } catch {
+      // Keep commandJson unchanged so handleSave validates and reports invalid JSON.
+    }
+  };
 
   // Fetch delivery targets on mount
   const fetchTargets = useCallback(async () => {
@@ -119,7 +135,7 @@ export function CronOverviewTab({ job, onUpdate }: CronOverviewTabProps) {
       }
       const patch: import("../hooks/use-cron").CronJobPatch = {
         schedule,
-        message: isCommandCron(job) ? undefined : message.trim(),
+        message: isCommandCron(job) && !triggerAgentOnOutput ? undefined : message.trim(),
         command: commandChanged ? parsedCommand : undefined,
         agentId: agentId.trim() || "",
         deliver,
@@ -229,12 +245,22 @@ export function CronOverviewTab({ job, onUpdate }: CronOverviewTabProps) {
                 ) : null}
               </div>
             )}
+            <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 px-3 py-2.5">
+              <div className="space-y-0.5">
+                <div className="text-sm font-medium">{t("detail.commandTriggerAgent")}</div>
+                <p className="text-xs text-muted-foreground">{t("detail.commandTriggerAgentDesc")}</p>
+              </div>
+              <Switch checked={triggerAgentOnOutput} onCheckedChange={handleToggleTriggerAgent} disabled={readonly} />
+            </div>
           </div>
         </section>
-      ) : (
+      ) : null}
+      {(!isCommandCron(job) || triggerAgentOnOutput) && (
         <section className="space-y-3 rounded-lg border p-3 sm:p-4 overflow-hidden">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium">{t("detail.messageSection")}</h3>
+            <h3 className="text-sm font-medium">
+              {isCommandCron(job) ? t("detail.commandAgentPrompt") : t("detail.messageSection")}
+            </h3>
             {!readonly && (
               <Button variant="ghost" size="sm" className="h-7 gap-1 text-xs text-muted-foreground"
                 onClick={() => setEditingMessage(!editingMessage)}>
@@ -245,7 +271,9 @@ export function CronOverviewTab({ job, onUpdate }: CronOverviewTabProps) {
           </div>
           {editingMessage ? (
             <Textarea value={message} onChange={(e) => setMessage(e.target.value)}
-              rows={6} placeholder={t("create.messagePlaceholder")} className="text-base md:text-sm resize-none" />
+              rows={6}
+              placeholder={isCommandCron(job) ? t("detail.commandAgentPromptPlaceholder") : t("create.messagePlaceholder")}
+              className="text-base md:text-sm resize-none" />
           ) : (
             <div className="rounded-md border bg-muted/30 p-3 sm:p-4">
               {message ? (

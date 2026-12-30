@@ -14,6 +14,7 @@ export const cronCreateSchema = z.object({
   commandNoOutputTimeoutSeconds: z.string().optional(),
   commandOutputMaxBytes: z.string().optional(),
   commandInput: z.string().optional(),
+  commandTriggerAgentOnOutput: z.boolean().optional(),
   agentId: z.string().optional(),
   scheduleKind: z.enum(["every", "cron", "at"]),
   everyValue: z.string().min(1, "Required"),

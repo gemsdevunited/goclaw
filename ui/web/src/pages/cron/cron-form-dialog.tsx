@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CronCommandSpec, CronSchedule } from "./hooks/use-cron";
 import { slugify } from "@/lib/slug";
@@ -47,6 +48,7 @@ export function CronFormDialog({ open, onOpenChange, onSubmit }: CronFormDialogP
       commandNoOutputTimeoutSeconds: "",
       commandOutputMaxBytes: "",
       commandInput: "",
+      commandTriggerAgentOnOutput: false,
       agentId: "",
       scheduleKind: "every",
       everyValue: "60",
@@ -56,6 +58,7 @@ export function CronFormDialog({ open, onOpenChange, onSubmit }: CronFormDialogP
 
   const scheduleKind = watch("scheduleKind");
   const payloadKind = watch("payloadKind");
+  const commandTriggerAgentOnOutput = watch("commandTriggerAgentOnOutput");
 
   const onFormSubmit = async (data: CronCreateFormData) => {
     let schedule: CronSchedule;
@@ -75,13 +78,14 @@ export function CronFormDialog({ open, onOpenChange, onSubmit }: CronFormDialogP
         noOutputTimeoutSeconds: data.commandNoOutputTimeoutSeconds ? Number(data.commandNoOutputTimeoutSeconds) : undefined,
         outputMaxBytes: data.commandOutputMaxBytes ? Number(data.commandOutputMaxBytes) : undefined,
         input: data.commandInput || undefined,
+        triggerAgentOnOutput: data.commandTriggerAgentOnOutput || undefined,
       } satisfies CronCommandSpec
       : undefined;
 
     await onSubmit({
       name: data.name,
       schedule,
-      message: data.payloadKind === "agent_turn" ? data.message : undefined,
+      message: (data.payloadKind === "agent_turn" || data.commandTriggerAgentOnOutput) ? data.message : undefined,
       command,
       agentId: data.agentId || undefined,
     });
@@ -247,6 +251,29 @@ export function CronFormDialog({ open, onOpenChange, onSubmit }: CronFormDialogP
                 <Label>{t("detail.commandInput")}</Label>
                 <Textarea {...register("commandInput")} rows={3} className="font-mono text-base md:text-sm" placeholder={t("detail.none")} />
               </div>
+              <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 px-3 py-2.5">
+                <div className="space-y-0.5">
+                  <Label className="text-sm font-medium">{t("detail.commandTriggerAgent")}</Label>
+                  <p className="text-xs text-muted-foreground">{t("detail.commandTriggerAgentDesc")}</p>
+                </div>
+                <Controller
+                  control={control}
+                  name="commandTriggerAgentOnOutput"
+                  render={({ field }) => (
+                    <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+                  )}
+                />
+              </div>
+              {commandTriggerAgentOnOutput && (
+                <div className="space-y-2">
+                  <Label>{t("detail.commandAgentPrompt")}</Label>
+                  <Textarea
+                    {...register("message")}
+                    rows={3}
+                    placeholder={t("detail.commandAgentPromptPlaceholder")}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>

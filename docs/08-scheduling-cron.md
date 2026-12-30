@@ -217,6 +217,7 @@ A job is a command job when its payload `kind` is `command` and it carries a `co
 | `timeoutSeconds` | Per-command wall-clock timeout (default: `cron.command_timeout`) |
 | `noOutputTimeoutSeconds` | Kill if no output is produced for this long (0 = disabled) |
 | `outputMaxBytes` | Cap on captured stdout/stderr per stream |
+| `triggerAgentOnOutput` | When `true`, empty stdout / `NO_REPLY` skips the agent (0 tokens); non-empty output starts an agent turn with optional `message` + command output |
 
 ### Execution Semantics
 

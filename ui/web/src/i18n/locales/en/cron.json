@@ -148,7 +148,11 @@
     "commandJson": "Command JSON",
     "commandJsonHelp": "Edit the command payload as JSON. argv is required and must be a non-empty string array.",
     "invalidCommandJson": "Invalid command JSON: argv must be a non-empty array.",
-    "commandArgvHelp": "One argument per line. Use sh / -c / your script for shell syntax."
+    "commandArgvHelp": "One argument per line. Use sh / -c / your script for shell syntax.",
+    "commandTriggerAgent": "Trigger agent on output",
+    "commandTriggerAgentDesc": "0-token gate: empty output or NO_REPLY stops here; non-empty output triggers the assigned agent.",
+    "commandAgentPrompt": "Agent instructions (optional)",
+    "commandAgentPromptPlaceholder": "Instructions passed to the agent along with the command output..."
   },
   "stateless": "Stateless",
   "statelessHelp": "Skip session persistence. Each run starts fresh without loading previous messages. Saves tokens for crons that don't need past context.",

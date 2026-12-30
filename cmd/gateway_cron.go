@@ -107,8 +107,15 @@ func makeCronJobHandler(sched *scheduler.Scheduler, msgBus *bus.MessageBus, cfg 
 
 		// Deterministic command payload: run the shell command in-process WITHOUT
 		// an LLM/agent turn (zero model tokens). Gated by cron.command_enabled.
+		// When TriggerAgentOnOutput is enabled, non-empty output (not NO_REPLY)
+		// hands off into a normal agent turn with the command output appended.
+		agentMessage := job.Payload.Message
 		if job.Payload.IsCommand() {
-			return runCommandCronJob(cfg, job, tenantStore, msgBus, peerKind, executionID, destinations)
+			cmdResult, triggerAgent, err := runCommandCronJob(cfg, job, tenantStore, msgBus, peerKind, executionID, destinations)
+			if err != nil || !triggerAgent {
+				return cmdResult, err
+			}
+			agentMessage = buildCommandAgentPrompt(job.Payload.Message, cmdResult.Content)
 		}
 
 		// Build cron context so the agent knows delivery target and requester.
@@ -181,7 +188,7 @@ func makeCronJobHandler(sched *scheduler.Scheduler, msgBus *bus.MessageBus, cfg 
 		// Schedule through cron lane — scheduler handles agent resolution and concurrency.
 		outCh := sched.Schedule(cronCtx, scheduler.LaneCron, agent.RunRequest{
 			SessionKey:        sessionKey,
-			Message:           job.Payload.Message,
+			Message:           agentMessage,
 			Channel:           channel,
 			ChannelType:       channelType,
 			ChatID:            job.DeliverTo,
@@ -270,18 +277,31 @@ func deliverCronOutput(msgBus *bus.MessageBus, job *store.CronJob, content strin
 	}
 }
 
+// buildCommandAgentPrompt merges optional static agent instructions with the
+// output emitted by a TriggerAgentOnOutput gate command.
+func buildCommandAgentPrompt(instructions, cmdOutput string) string {
+	trimmed := strings.TrimSpace(instructions)
+	if trimmed == "" {
+		return cmdOutput
+	}
+	return fmt.Sprintf("%s\n\n[Command Trigger Output]\n%s", trimmed, cmdOutput)
+}
+
 // runCommandCronJob executes a deterministic command-payload cron job in-process
-// without an LLM turn. On success it delivers the command output (stdout, else
-// stderr) like an agent turn. On failure it returns an error so the run is
-// recorded as "error" and retried per cron.max_retries — failures are NOT
-// delivered, mirroring the agent path where only successful output is announced.
-func runCommandCronJob(cfg *config.Config, job *store.CronJob, tenantStore store.TenantStore, msgBus *bus.MessageBus, peerKind string, executionID uuid.UUID, destinations outbounddelivery.DestinationSet) (*store.CronJobResult, error) {
+// without an LLM turn. On success it normally delivers the command output (stdout,
+// else stderr) like an agent turn and returns triggerAgent=false. When
+// spec.TriggerAgentOnOutput is true, empty output or NO_REPLY ends the run with
+// zero model tokens (triggerAgent=false), while non-empty output skips direct
+// command delivery and returns triggerAgent=true so makeCronJobHandler invokes
+// an agent turn. On failure it returns an error so the run is recorded as "error"
+// and retried per cron.max_retries.
+func runCommandCronJob(cfg *config.Config, job *store.CronJob, tenantStore store.TenantStore, msgBus *bus.MessageBus, peerKind string, executionID uuid.UUID, destinations outbounddelivery.DestinationSet) (*store.CronJobResult, bool, error) {
 	if !cfg.Cron.CommandEnabled {
-		return nil, fmt.Errorf("cron command payloads are disabled; set cron.command_enabled=true to allow them")
+		return nil, false, fmt.Errorf("cron command payloads are disabled; set cron.command_enabled=true to allow them")
 	}
 	spec := job.Payload.Command
 	if err := store.ValidateCronCommandSpec(spec); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	cmdTimeout := cfg.Cron.CommandTimeoutDuration()
@@ -302,15 +322,22 @@ func runCommandCronJob(cfg *config.Config, job *store.CronJob, tenantStore store
 		OutputMaxBytes:  spec.OutputMaxBytes,
 	})
 	if res.Status != cronexec.StatusOK {
-		return nil, res.Err
+		return nil, false, res.Err
 	}
 
 	result := &store.CronJobResult{Content: res.Summary}
+	if spec.TriggerAgentOnOutput {
+		if strings.TrimSpace(res.Summary) == "" || cronOutputContainsNoReplySentinel(res.Summary) {
+			return result, false, nil
+		}
+		return result, true, nil
+	}
+
 	if destinations.Has(job.DeliverChannel) {
-		return result, sendDestinationDelivery(ctx, job, executionID, res.Summary, destinations)
+		return result, false, sendDestinationDelivery(ctx, job, executionID, res.Summary, destinations)
 	}
 	deliverCronOutput(msgBus, job, res.Summary, nil, peerKind)
-	return result, nil
+	return result, false, nil
 }
 
 func cronOutputContainsNoReplySentinel(content string) bool {

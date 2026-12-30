@@ -148,7 +148,11 @@
     "commandJson": "命令 JSON",
     "commandJsonHelp": "以 JSON 编辑命令 payload。argv 必填，且必须是非空字符串数组。",
     "invalidCommandJson": "命令 JSON 无效：argv 必须是非空数组。",
-    "commandArgvHelp": "每行一个参数。如需 shell 语法，请使用 sh / -c / script。"
+    "commandArgvHelp": "每行一个参数。如需 shell 语法，请使用 sh / -c / script。",
+    "commandTriggerAgent": "有输出时触发 Agent",
+    "commandTriggerAgentDesc": "零令牌门控：输出为空或 NO_REPLY 时停止；有输出时携带结果唤醒指定 Agent。",
+    "commandAgentPrompt": "Agent 指令（可选）",
+    "commandAgentPromptPlaceholder": "随命令输出一起传递给 Agent 的指令..."
   },
   "stateless": "无状态",
   "statelessHelp": "跳过会话持久化。每次运行从零开始。为不需要历史上下文的定时任务节省令牌。",

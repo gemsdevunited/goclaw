@@ -183,3 +183,59 @@ func TestCronJobHandler_CommandInvalidSpec(t *testing.T) {
 		t.Fatal("expected error for empty argv")
 	}
 }
+
+// TriggerAgentOnOutput suppresses agent turns and delivery when the command emits NO_REPLY or empty stdout.
+func TestCronJobHandler_TriggerAgentOnOutputSkipsIdle(t *testing.T) {
+	for _, script := range []string{"printf NO_REPLY", "printf '   '"} {
+		mb := bus.New()
+		job := commandCronJob(&store.CronCommandSpec{
+			Argv:                 []string{"sh", "-c", script},
+			TriggerAgentOnOutput: true,
+		}, true)
+		job.Payload.Message = "Base instructions"
+
+		// sched is nil: if makeCronJobHandler tried to invoke an agent turn, it would panic.
+		handler := makeCronJobHandler(nil, mb, commandCronConfig(true), nil, nil, nil, nil, nil, nil, outbounddelivery.DestinationSet{})
+		result, err := handler(job)
+		if err != nil {
+			mb.Close()
+			t.Fatalf("%q returned error: %v", script, err)
+		}
+		if result == nil || result.InputTokens != 0 || result.OutputTokens != 0 {
+			mb.Close()
+			t.Fatalf("%q unexpected result: %#v", script, result)
+		}
+
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		if got, ok := mb.SubscribeOutbound(ctx); ok {
+			cancel()
+			mb.Close()
+			t.Fatalf("%q must not deliver outbound message, got %#v", script, got)
+		}
+		cancel()
+		mb.Close()
+	}
+}
+
+// TriggerAgentOnOutput returns an error on non-zero exit without invoking the agent.
+func TestCronJobHandler_TriggerAgentOnOutputErrorSkipsAgent(t *testing.T) {
+	job := commandCronJob(&store.CronCommandSpec{
+		Argv:                 []string{"sh", "-c", "echo probe failed 1>&2; exit 2"},
+		TriggerAgentOnOutput: true,
+	}, false)
+	handler := makeCronJobHandler(nil, nil, commandCronConfig(true), nil, nil, nil, nil, nil, nil, outbounddelivery.DestinationSet{})
+	if _, err := handler(job); err == nil {
+		t.Fatal("expected error for failing gate command")
+	}
+}
+
+func TestBuildCommandAgentPrompt(t *testing.T) {
+	if got := buildCommandAgentPrompt("", "{\"count\":2}"); got != "{\"count\":2}" {
+		t.Fatalf("empty instructions: got %q", got)
+	}
+	got := buildCommandAgentPrompt("  Check queue now.  ", "{\"count\":2}")
+	want := "Check queue now.\n\n[Command Trigger Output]\n{\"count\":2}"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

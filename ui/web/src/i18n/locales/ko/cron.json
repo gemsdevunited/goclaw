@@ -148,7 +148,11 @@
     "commandJson": "명령 JSON",
     "commandJsonHelp": "명령 payload를 JSON으로 수정합니다. argv는 필수이며 비어 있지 않은 문자열 배열이어야 합니다.",
     "invalidCommandJson": "명령 JSON이 올바르지 않습니다: argv는 비어 있지 않은 배열이어야 합니다.",
-    "commandArgvHelp": "한 줄에 인자 하나씩 입력하세요. shell 문법은 sh / -c / script 형태를 사용하세요."
+    "commandArgvHelp": "한 줄에 인자 하나씩 입력하세요. shell 문법은 sh / -c / script 형태를 사용하세요.",
+    "commandTriggerAgent": "출력 시 에이전트 실행",
+    "commandTriggerAgentDesc": "0토큰 게이트: 빈 출력 또는 NO_REPLY면 종료하고, 출력이 있으면 할당된 에이전트를 실행합니다.",
+    "commandAgentPrompt": "에이전트 지시사항 (선택)",
+    "commandAgentPromptPlaceholder": "명령 출력과 함께 에이전트에 전달할 지시사항..."
   },
   "stateless": "상태 없음",
   "statelessHelp": "세션 지속성 건너뜁니다. 각 실행은 이전 메시지 없이 새로 시작됩니다. 이전 컨텍스트가 필요 없는 cron의 토큰을 절약합니다.",

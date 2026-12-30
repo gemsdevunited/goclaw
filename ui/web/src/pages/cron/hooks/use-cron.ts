@@ -23,6 +23,7 @@ export interface CronCommandSpec {
   timeoutSeconds?: number;
   noOutputTimeoutSeconds?: number;
   outputMaxBytes?: number;
+  triggerAgentOnOutput?: boolean;
 }
 
 export interface CronPayload {

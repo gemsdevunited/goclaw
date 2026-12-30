@@ -81,6 +81,10 @@ type CronCommandSpec struct {
 	NoOutputTimeoutSeconds int `json:"noOutputTimeoutSeconds,omitempty"`
 	// OutputMaxBytes caps captured stdout/stderr per stream (0 = default).
 	OutputMaxBytes int `json:"outputMaxBytes,omitempty"`
+	// TriggerAgentOnOutput uses the command as a zero-token gate: empty stdout
+	// or NO_REPLY ends the run with 0 tokens; non-empty output starts a normal
+	// agent turn combining payload.Message with the command's output.
+	TriggerAgentOnOutput bool `json:"triggerAgentOnOutput,omitempty"`
 }
 
 // CronPayload describes what a job does when triggered.
