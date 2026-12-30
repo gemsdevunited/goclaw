@@ -288,6 +288,125 @@ func TestStripEmptyOptionalArgs_EmptyStringNonString(t *testing.T) {
 	}
 }
 
+func TestNormalizeArgsForSchema_StripsNestedOptionalNulls(t *testing.T) {
+	bt := &BridgeTool{
+		inputSchema: map[string]any{
+			"type":     "object",
+			"required": []any{"items"},
+			"properties": map[string]any{
+				"items": map[string]any{
+					"type": "array",
+					"items": map[string]any{
+						"type":     "object",
+						"required": []any{"pillar", "title", "brief"},
+						"properties": map[string]any{
+							"pillar":            map[string]any{"type": "string"},
+							"title":             map[string]any{"type": "string"},
+							"brief":             map[string]any{"type": "string"},
+							"competitorShopId":  map[string]any{"type": "integer"},
+							"targetPublishDate": map[string]any{"type": "string"},
+							"actionType":        map[string]any{"type": "string", "enum": []any{"CREATE_NEW", "REFRESH_EXISTING"}},
+							"signalEvidence":    map[string]any{"type": "object"},
+							"nullableNote":      map[string]any{"type": []any{"string", "null"}},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	args := map[string]any{
+		"items": []any{
+			map[string]any{
+				"pillar":            nil,
+				"title":             "Gift Guide",
+				"brief":             "Detailed gift guide brief",
+				"competitorShopId":  nil,
+				"targetPublishDate": nil,
+				"actionType":        nil,
+				"signalEvidence":    nil,
+				"nullableNote":      nil,
+			},
+			map[string]any{
+				"pillar":            "SEASONAL",
+				"title":             "Empty Int Check",
+				"brief":             "Check empty string on nested integer",
+				"competitorShopId":  "",
+				"targetPublishDate": "",
+			},
+		},
+	}
+
+	normalized, _, err := bt.normalizeArgsForSchema(args)
+	if err != nil {
+		t.Fatalf("normalizeArgsForSchema returned error: %v", err)
+	}
+
+	items := normalized["items"].([]any)
+	first := items[0].(map[string]any)
+	if _, ok := first["pillar"]; !ok {
+		t.Error("required field 'pillar' with nil must be preserved so validation fails closed")
+	}
+	for _, field := range []string{"competitorShopId", "targetPublishDate", "actionType", "signalEvidence"} {
+		if _, ok := first[field]; ok {
+			t.Errorf("optional non-nullable nested field %q should be stripped when nil", field)
+		}
+	}
+	if _, ok := first["nullableNote"]; !ok {
+		t.Error("explicitly nullable nested field 'nullableNote' should preserve nil")
+	}
+
+	second := items[1].(map[string]any)
+	if _, ok := second["competitorShopId"]; ok {
+		t.Error("empty string should be stripped for nested optional integer field")
+	}
+	if v, ok := second["targetPublishDate"]; !ok || v != "" {
+		t.Error("empty string should be preserved for nested optional string field")
+	}
+}
+
+func TestStripEmptyOptionalArgs_PreservesEnumShortCodesAndNullable(t *testing.T) {
+	bt := &BridgeTool{
+		requiredSet: map[string]bool{},
+		inputSchema: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"contentType":   map[string]any{"type": "string", "enum": []any{"GIFT_GUIDE", "BUYING_GUIDE"}},
+				"actionType":    map[string]any{"type": "string", "enum": []any{"CREATE_NEW", "REFRESH_EXISTING"}},
+				"storeCode":     map[string]any{"type": "string"},
+				"nichePrefix":   map[string]any{"type": "string"},
+				"nullableField": map[string]any{"type": []any{"string", "null"}},
+				"nonNullable":   map[string]any{"type": "string"},
+				"other":         map[string]any{"type": "string"},
+				"flag":          map[string]any{"type": "string"},
+			},
+		},
+	}
+
+	args := map[string]any{
+		"contentType":   "GIFT_GUIDE",
+		"actionType":    "REFRESH_EXISTING",
+		"storeCode":     "CRF",
+		"nichePrefix":   "MOM",
+		"nullableField": nil,
+		"nonNullable":   nil,
+		"other":         "PLACEHOLDER",
+		"flag":          "NOT_SET",
+	}
+
+	cleaned := bt.stripEmptyOptionalArgs(args)
+	for _, kept := range []string{"contentType", "actionType", "storeCode", "nichePrefix", "nullableField"} {
+		if _, ok := cleaned[kept]; !ok {
+			t.Errorf("expected %q to be preserved, got %#v", kept, cleaned)
+		}
+	}
+	for _, stripped := range []string{"nonNullable", "other", "flag"} {
+		if _, ok := cleaned[stripped]; ok {
+			t.Errorf("expected %q to be stripped, got %#v", stripped, cleaned)
+		}
+	}
+}
+
 func TestNormalizeArgsForSchema_CoercesStringifiedLarkTaskPatchArgs(t *testing.T) {
 	bt := &BridgeTool{
 		inputSchema: map[string]any{

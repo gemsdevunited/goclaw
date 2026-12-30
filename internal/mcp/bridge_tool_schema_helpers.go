@@ -46,6 +46,61 @@ func addTypeValue(value any, types map[string]bool) {
 	}
 }
 
+func schemaRequiredSet(schema map[string]any) map[string]bool {
+	reqSet := make(map[string]bool)
+	switch req := schema["required"].(type) {
+	case []any:
+		for _, item := range req {
+			if s, ok := item.(string); ok {
+				reqSet[s] = true
+			}
+		}
+	case []string:
+		for _, s := range req {
+			reqSet[s] = true
+		}
+	}
+	return reqSet
+}
+
+func schemaAllowsNull(schema map[string]any) bool {
+	if schema == nil {
+		return false
+	}
+	if schemaTypeSet(schema)["null"] {
+		return true
+	}
+	if values, ok := schema["enum"].([]any); ok {
+		for _, v := range values {
+			if v == nil {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func schemaEnumAllows(schema map[string]any, value string) bool {
+	if schema == nil {
+		return false
+	}
+	switch values := schema["enum"].(type) {
+	case []any:
+		for _, v := range values {
+			if s, ok := v.(string); ok && s == value {
+				return true
+			}
+		}
+	case []string:
+		for _, s := range values {
+			if s == value {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func expectedContainerLabel(types map[string]bool) string {
 	switch {
 	case types["object"] && types["array"]:

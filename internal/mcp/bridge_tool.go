@@ -457,13 +457,18 @@ func (t *BridgeTool) stripEmptyOptionalArgs(args map[string]any) map[string]any 
 			cleaned[k] = v
 			continue
 		}
-		// Strip nil/null for optional fields (also handles strict mode where model sends null).
+		propSchema := t.propertySchema(k)
+		// Strip nil/null for optional non-nullable fields (also handles strict mode where model sends null).
 		if v == nil {
+			if propSchema == nil || !schemaAllowsNull(propSchema) {
+				continue
+			}
+			cleaned[k] = v
 			continue
 		}
 		if s, ok := v.(string); ok {
-			// Strip known placeholder values (e.g. "optional", "null", "http://example.com").
-			if isPlaceholderValue(s) {
+			// Strip known placeholder values, unless explicitly allowed by the property's enum.
+			if !schemaEnumAllows(propSchema, s) && isPlaceholderValue(s) {
 				continue
 			}
 			// Type-aware empty string: keep for string-typed params (user may want empty),
@@ -477,13 +482,19 @@ func (t *BridgeTool) stripEmptyOptionalArgs(args map[string]any) map[string]any 
 	return cleaned
 }
 
-// propertyType returns the JSON Schema "type" for a property, or "" if unknown.
-func (t *BridgeTool) propertyType(name string) string {
+// propertySchema returns the JSON Schema for a top-level property, or nil if unknown.
+func (t *BridgeTool) propertySchema(name string) map[string]any {
 	props, _ := t.inputSchema["properties"].(map[string]any)
 	if props == nil {
-		return ""
+		return nil
 	}
 	prop, _ := props[name].(map[string]any)
+	return prop
+}
+
+// propertyType returns the JSON Schema "type" for a property, or "" if unknown.
+func (t *BridgeTool) propertyType(name string) string {
+	prop := t.propertySchema(name)
 	if prop == nil {
 		return ""
 	}
@@ -534,9 +545,10 @@ func detectLogicalErrorPayload(text string) (string, bool) {
 
 // isAllCapsPlaceholder detects LLM-generated all-caps placeholder strings
 // like "SHOULD_NOT_BE_HERE", "DO_NOT_SEND", "NOT_APPLICABLE", "PLACEHOLDER".
+// Requires length >= 6 so short uppercase codes (AMG, CRF, MOM, PET, USD, DRAFT) survive.
 func isAllCapsPlaceholder(s string) bool {
 	trimmed := strings.TrimSpace(s)
-	if len(trimmed) < 3 {
+	if len(trimmed) < 6 {
 		return false
 	}
 	for _, r := range trimmed {
